@@ -1,0 +1,42 @@
+# Yarmouk sign-language + QA chatbot (Flask backend)
+Flask>=2.3.2
+Flask-CORS>=4.0.0
+Werkzeug>=2.3.6
+
+numpy>=1.24.0
+pandas>=2.0.0
+openpyxl>=3.1.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+
+# Semantic search + embeddings
+sentence-transformers>=3.0.0
+# عند USE_FINAL_UNIVERSITY_RAG=true: CrossEncoder (BGE reranker) يحتاج torch — يُثبَّت عادةً كتبعية
+scikit-learn>=1.3.0
+rapidfuzz>=3.0.0
+scipy>=1.11.0
+
+# Deep learning + vision
+tensorflow>=2.13.0
+opencv-python>=4.8.0
+mediapipe>=0.10.0
+
+# Translation & TTS
+deep-translator>=1.11.0
+gTTS>=2.3.0
+
+# Optional: Groq (LLM + Whisper); set GROQ_API_KEY in .env
+groq>=0.4.1
+
+# Optional: server-side voice (browser path uses Web Speech API)
+SpeechRecognition>=3.10.0
+
+# Optional: local training / utilities
+# PyAudio>=0.2.14
+
+# Optional: local Whisper STT (dialect-friendly) — pip install openai-whisper
+# openai-whisper
+
+# Optional: Marian MT (local, privacy) — often needs torch; sentence-transformers may already install it
+# transformers>=4.36.0
+redis>=5.0.0

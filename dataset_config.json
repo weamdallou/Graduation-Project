@@ -1,0 +1,37 @@
+{
+  "Summary": {
+    "headers": [
+      "Dataset Final Delivery",
+      "col_1"
+    ],
+    "row_count": 15,
+    "guessed_question_col": "Dataset Final Delivery",
+    "guessed_answer_col": "col_1"
+  },
+  "qa": {
+    "headers": [
+      "question",
+      "answer",
+      "category",
+      "source_document",
+      "related_chunk_id"
+    ],
+    "row_count": 3032,
+    "guessed_question_col": "question",
+    "guessed_answer_col": "answer"
+  },
+  "Raw Knowledge": {
+    "headers": [
+      "chunk_id",
+      "source_document",
+      "section_title",
+      "category",
+      "article_number",
+      "clean_text",
+      "keywords"
+    ],
+    "row_count": 759,
+    "guessed_question_col": "clean_text",
+    "guessed_answer_col": "source_document"
+  }
+}

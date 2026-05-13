@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="نظام التعرف على لغة الإشارة العربية للطلاب الصم — تعرف فوري بالذكاء الاصطناعي">
+  <title>نظام لغة الإشارة العربية | مساعد الطلاب الصم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- جسيمات الخلفية -->
+<div class="bg-particles" aria-hidden="true"></div>
+
+<!-- ========== الهيدر ========== -->
+<header class="app-header" role="banner">
+  <div class="header-inner">
+    <div class="logo-group">
+      <img
+        class="logo-img"
+        src="/static/Yarmouk_University_logo.png"
+        width="72"
+        height="78"
+        alt="شعار جامعة اليرموك"
+        decoding="async"
+        fetchpriority="high"
+      />
+      <div class="logo-text">
+        <h1>المستشار الجامعي الذكي بلغة الإشارة</h1>
+        <span class="logo-subtitle">جامعة اليرموك — دعم الطلاب الصم وضعاف السمع</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btnThemeToggle" class="icon-btn" title="تبديل الوضع الداكن" aria-pressed="false">
+        🌙
+      </button>
+      <div class="lang-switch" role="group" aria-label="لغة الواجهة والإجابة">
+        <span id="langIndicator" class="lang-indicator" aria-live="polite">العربية</span>
+        <button type="button" id="btnLangAr" class="lang-switch__btn is-active" title="Arabic">عربي</button>
+        <button type="button" id="btnLangEn" class="lang-switch__btn" title="English">English</button>
+      </div>
+      <div id="modelBadge">
+        {% if model_ready %}
+        <span class="badge badge--success"><span class="badge-dot"></span>النموذج جاهز</span>
+        {% else %}
+        <span class="badge badge--warning"><span class="badge-dot"></span>نموذج تجريبي</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ========== المحتوى الرئيسي ========== -->
+<main class="main-content" role="main">
+
+  <!-- ===== العمود الأيمن: الكاميرا والتحكم ===== -->
+  <section class="camera-section" aria-label="قسم الكاميرا والتعرف">
+
+    <!-- بطاقة الكاميرا -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📷 الكاميرا المباشرة</span>
+        <div id="handBadge" class="badge badge--danger" role="status" aria-live="polite">
+          <span class="badge-dot"></span>لا توجد يد
+        </div>
+      </div>
+
+      <!-- الفيديو -->
+      <div class="video-wrapper">
+        <img
+          id="videoFeed"
+          data-feed="/video_feed"
+          alt="بث مباشر من الكاميرا للتعرف على الإشارات"
+        />
+        <div id="cameraConsentOverlay" class="camera-consent-overlay" role="dialog" aria-modal="true" aria-labelledby="cameraConsentTitle">
+          <div class="camera-consent-box">
+            <div class="camera-consent-icon" aria-hidden="true">📷</div>
+            <h3 class="camera-consent-title" id="cameraConsentTitle">الكاميرا</h3>
+            <p class="camera-consent-desc" id="cameraConsentDesc"></p>
+            <label class="camera-consent-check">
+              <input type="checkbox" id="cameraConsentChk" />
+              <span id="cameraConsentLbl"></span>
+            </label>
+            <button type="button" class="btn btn--capture" id="btnStartCamera" disabled>
+              تشغيل الكاميرا
+            </button>
+          </div>
+        </div>
+        <!-- طبقة خطأ الكاميرا -->
+        <div class="video-error-overlay" id="videoErrorOverlay" role="alert">
+          <div class="err-icon">📵</div>
+          <p>تعذّر الاتصال بالكاميرا</p>
+          <button class="btn btn--capture" onclick="retryVideoFeed()" id="btnRetryCamera">
+            🔄 إعادة المحاولة
+          </button>
+        </div>
+      </div>
+
+      <!-- لوحة التعرف -->
+      <div class="recognition-panel">
+        <div class="letter-bubble" id="letterBubble" aria-live="assertive" aria-atomic="true">
+          <span id="letterText">—</span>
+        </div>
+        <div class="recognition-info">
+          <div class="current-lbl">الحرف المُعرَّف الآن</div>
+          <div class="confidence-row">
+            <div class="confidence-bar-bg">
+              <div class="confidence-fill" id="confidenceFill" style="width:0%"></div>
+            </div>
+            <span class="confidence-pct" id="confidencePct">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- بطاقة بناء الكلمة -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔤 بناء الكلمة</span>
+        <span id="wordLengthBadge" class="badge badge--success" style="display:none"></span>
+      </div>
+      <div class="word-builder" style="padding:1rem 1.25rem;">
+        <div class="word-builder-title">
+          <span>الكلمة الحالية</span>
+          <span style="font-size:.78rem;color:var(--clr-text-muted)">تنتهي تلقائياً بعد توقف 5 ثوانٍ</span>
+        </div>
+        <div class="current-word-display" id="currentWordDisp" aria-live="polite" aria-label="الكلمة الحالية قيد الإنشاء"></div>
+        <div id="wordSuggestRow" class="word-suggest-row" hidden aria-label="اقتراحات كلمات"></div>
+
+        <!-- مؤقت التلقائي -->
+        <div class="auto-timer" id="autoTimerRow" style="display:none; margin-top:.6rem;">
+          <span style="font-size:.78rem;">⏱️ إنهاء تلقائي خلال:</span>
+          <div class="timer-bar-bg">
+            <div class="timer-fill" id="timerFill" style="width:0%"></div>
+          </div>
+          <span class="timer-number" id="timerNumber">5.0ث</span>
+        </div>
+      </div>
+
+      <!-- الجملة الكاملة -->
+      <div style="padding:.75rem 1.25rem; border-top:1px solid var(--clr-border);">
+        <div style="font-size:.8rem;color:var(--clr-text-muted);margin-bottom:.4rem;">الجملة المبنية</div>
+        <div class="sentence-display" id="sentenceDisplay" aria-live="polite" aria-label="الجملة الكاملة"></div>
+      </div>
+
+      <!-- أزرار التحكم -->
+      <div class="controls-bar" style="padding:.85rem 1.25rem;" role="group" aria-label="أزرار التحكم">
+        <button id="btnCapture" class="btn btn--capture" title="التقاط الحرف (Enter)" aria-label="التقاط الحرف الحالي">
+          ✋ التقاط <kbd class="kbd">Enter</kbd>
+        </button>
+        <button id="btnSpace" class="btn btn--space" title="إنهاء الكلمة وإضافة مسافة (Space)" aria-label="مسافة بين الكلمات">
+          ⎵ مسافة <kbd class="kbd">Space</kbd>
+        </button>
+        <button id="btnBack" class="btn btn--back" title="حذف آخر حرف (Backspace)" aria-label="حذف آخر حرف">
+          ⌫ تراجع <kbd class="kbd">Bksp</kbd>
+        </button>
+        <button id="btnLearnMode" class="btn btn--space" title="وضع التعلم للتدريب على الحروف الأساسية" aria-label="وضع التعلم" onclick="document.getElementById('learnModal').removeAttribute('hidden')">
+          📚 وضع التعلم
+        </button>
+        <button id="btnSend" class="btn btn--send" disabled title="إرسال الجملة للبحث" aria-label="إرسال الجملة">
+          🔍 إرسال
+        </button>
+        <button id="btnClear" class="btn btn--clear" disabled title="مسح الكل (Escape)" aria-label="مسح الجملة">
+          🗑️ مسح
+        </button>
+      </div>
+
+      <!-- اختصارات لوحة المفاتيح -->
+      <div class="shortcuts-grid" role="list" aria-label="اختصارات لوحة المفاتيح">
+        <div class="shortcut-chip" role="listitem"><kbd>Enter</kbd><span>التقاط حرف</span></div>
+        <div class="shortcut-chip" role="listitem"><kbd>Space</kbd><span>مسافة/كلمة</span></div>
+        <div class="shortcut-chip" role="listitem"><kbd>Backspace</kbd><span>تراجع</span></div>
+        <div class="shortcut-chip" role="listitem"><kbd>Escape</kbd><span>مسح الكل</span></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== العمود الأيسر: المحادثة والإجابات ===== -->
+  <aside class="right-col" aria-label="قسم الإجابات والمحادثة">
+
+    <!-- سجل المحادثة -->
+    <div class="card" style="flex:1;display:flex;flex-direction:column;">
+      <div class="card-header">
+        <span class="card-title">💬 سجل المحادثة</span>
+        <button
+          class="icon-btn"
+          type="button"
+          title="مسح المحادثة"
+          aria-label="مسح سجل المحادثة"
+          id="btnClearChat"
+        >🗑️ مسح</button>
+      </div>
+
+      <!-- سجل الرسائل -->
+      <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="سجل المحادثة">
+        <div class="chat-bubble bot">
+          <div class="bubble-label">🤖 مرحباً</div>
+          <div class="bubble-text">مرحباً! أنا المستشار الجامعي الذكي (جامعة اليرموك).<br>
+          • <strong>إشارة:</strong> أوافق على الكاميرا ثم <strong>تشغيل الكاميرا</strong>، ثم أظهر الحرف و<strong>Enter</strong> للتقاطه — تُبنى الكلمة وتُغلق بعد ٥ ثوانٍ.<br>
+          • <strong>نص:</strong> اكتب بالعربية أو الإنجليزية.<br>
+          • <strong>صوت:</strong> زر <strong>تسجيل</strong> (Whisper — Groq)؛ يُعرض النص المستخرج من الصوت في الواجهة.<br>
+          • <strong>وضع الظلام</strong> من زر القمر أعلى الصفحة؛ تُحفظ المحادثة في المتصفح تلقائياً.<br>
+          الإجابة: نص + صوت (حسب اللغة) + فيديو لغة الإشارة من النص العربي.</div>
+        </div>
+      </div>
+
+      <div class="voice-toolbar" role="group" aria-label="تسجيل صوتي عبر Groq">
+        <span class="voice-toolbar__lbl" id="voiceRecordHint">الصوت: تسجيل (Whisper — Groq)</span>
+        <button type="button" id="btnMicServer" class="icon-btn voice-toolbar__record" title="ابدأ التسجيل ثم أوقف لإرسال الصوت">
+          ⏺️ تسجيل
+        </button>
+      </div>
+      <div id="voiceTranscriptStrip" class="voice-transcript-strip" hidden aria-live="polite">
+        <span class="voice-transcript-strip__state" id="voiceTranscriptState"></span>
+        <span class="voice-transcript-strip__txt" id="voiceTranscriptTxt"></span>
+      </div>
+
+      <!-- الإدخال النصي -->
+      <div class="fallback-input-bar" role="group" aria-label="إدخال نصي">
+        <input
+          id="fallbackInput"
+          class="fallback-input"
+          type="text"
+          placeholder="اكتب سؤالك (يتبع لغة التبديل أعلاه)..."
+          aria-label="حقل الإدخال النصي"
+          autocomplete="off"
+        />
+        <button id="btnFallbackSend" class="btn btn--send" style="padding:.6rem 1rem;" aria-label="إرسال السؤال النصي">
+          إرسال
+        </button>
+      </div>
+    </div>
+
+    <!-- مشغل فيديو الإشارة -->
+    <div class="card" id="signPlayerCard" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">🎬 الإجابة بلغة الإشارة</span>
+      </div>
+      <div class="sign-player">
+        <!-- مؤشر تحميل الفيديو -->
+        <div class="video-loading" style="display:none; justify-content:center; align-items:center; height:80px; gap:.75rem; color:var(--clr-text-muted);">
+          <span class="spinner"></span> جارٍ توليد فيديو الإشارة...
+        </div>
+        <video
+          id="signVideoEl"
+          controls
+          playsinline
+          style="width:100%;border-radius:var(--radius-md);background:#000;max-height:300px;"
+          aria-label="فيديو الإجابة بلغة الإشارة"
+        ></video>
+        <div class="player-actions">
+          <button id="btnReplayVideo" class="icon-btn" aria-label="إعادة تشغيل الفيديو">▶️ إعادة</button>
+          <a id="btnDownloadVideo" class="icon-btn" download="sign_answer.mp4" aria-label="تنزيل الفيديو">⬇️ تنزيل</a>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+</main>
+
+<!-- إشعارات Toast -->
+<div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="true" role="status"></div>
+
+<!-- مودال عدم وجود نموذج -->
+{% if not model_ready %}
+<div class="modal-overlay" id="noModelModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-icon">🤖</div>
+    <h2 id="modalTitle" class="modal-title">النموذج غير محمّل</h2>
+    <p class="modal-desc">
+      لم يُعثر على نموذج مُدرَّب للتعرف على الإشارات.<br>
+      الكاميرا ستعمل لكن التعرف لن يكون دقيقاً.
+    </p>
+    <ol class="modal-steps">
+      <li>تنزيل البيانات وتدريب النموذج: <code>python train_letter_model.py</code></li>
+      <li>إعادة تشغيل الخادم: <code>python app.py</code></li>
+    </ol>
+    <div class="modal-actions">
+      <button class="btn btn--send" onclick="closeModal('noModelModal')" id="btnDemoMode">
+        وضع المعاينة (Demo)
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- مودال وضع التعلم -->
+<div class="modal-overlay" id="learnModal" role="dialog" aria-modal="true" aria-labelledby="learnTitle" hidden>
+  <div class="modal-box" style="max-width: 500px;">
+    <div class="modal-icon">📚</div>
+    <h2 id="learnTitle" class="modal-title">تعلم أساسيات لغة الإشارة</h2>
+    <p class="modal-desc">
+      شاهد هذه الأمثلة البسيطة لحروف لغة الإشارة الأساسية وجرب أداءها أمام الكاميرا ليلتقطها الذكاء الاصطناعي.
+    </p>
+    <div class="learn-grid">
+      <div class="learn-item">
+        <div class="learn-letter">أ</div>
+        <img src="https://placehold.co/100x100/239e54/ffffff?text=A&font=roboto" alt="حرف أ" />
+      </div>
+      <div class="learn-item">
+        <div class="learn-letter">ب</div>
+        <img src="https://placehold.co/100x100/239e54/ffffff?text=B&font=roboto" alt="حرف ب" />
+      </div>
+      <div class="learn-item">
+        <div class="learn-letter">ت</div>
+        <img src="https://placehold.co/100x100/239e54/ffffff?text=T&font=roboto" alt="حرف ت" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn--send" onclick="closeModal('learnModal')">إغلاق وتجربة الكاميرا</button>
+    </div>
+  </div>
+</div>
+
+<!-- تحديث رابط التنزيل عند توليد فيديو جديد -->
+<script>
+  const _origGenSign = window.generateSignVideo;
+  document.addEventListener('DOMContentLoaded', () => {
+    const dlBtn = document.getElementById('btnDownloadVideo');
+    const videoEl = document.getElementById('signVideoEl');
+    if (videoEl && dlBtn) {
+      videoEl.addEventListener('loadeddata', () => {
+        dlBtn.href = videoEl.src;
+      });
+    }
+  });
+</script>
+
+<script src="/static/js/sign_words.js"></script>
+<script src="/static/js/chat.js"></script>
+</body>
+</html>
